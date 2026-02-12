@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bachelor Point Session 5 - DEVLOPER BY MIZANUR RAHMAN</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/aws-sdk/2.1200.0/aws-sdk.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src='//libtl.com/sdk.js' data-zone='10531317' data-sdk='show_10531317'></script>
+
+    <style>
+        /* --- ১. কালার ভেরিয়েবল এবং গ্লোবাল স্টাইলস --- */
+        :root { 
+            --primary: #6366f1; 
+            --secondary: #0ea5e9; 
+            --bg: #0f172a; 
+            --card-bg: #1e293b; 
+            --text: #f8fafc;
+            --success: #10b981; 
+            --error: #ef4444; 
+            --warning: #facc15; 
+            --glass: rgba(255, 255, 255, 0.05);
+            --shadow-v7: 0 6px 20px rgba(0,0,0,0.6);
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        body { 
+            background: var(--bg); 
+            color: var(--text); 
+            font-family: 'Inter', 'Segoe UI', sans-serif; 
+            margin: 0; 
+            padding-bottom: 90px; 
+            overflow-x: hidden; 
+            line-height: 1.4;
+            user-select: none;
+        }
+
+        /* --- ২. এনিমেশনস --- */
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- ৩. কাস্টম ইউআই এলিমেন্টস --- */
+        .toast-notice {
+            position: fixed; top: -110px; left: 50%; transform: translateX(-50%);
+            padding: 14px 25px; border-radius: 15px; font-weight: 900; font-size: 15px;
+            z-index: 999999; transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: var(--shadow-v7); display: flex; align-items: center; gap: 10px;
+            min-width: 230px; justify-content: center;
+        }
+        .toast-notice.show { top: 25px; }
+        .toast-success { background: var(--success); color: white; border-bottom: 3px solid #065f46; }
+        .toast-error { background: var(--error); color: white; border-bottom: 3px solid #991b1b; }
+
+        #ad-waiting-overlay-v7 {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.995); z-index: 1000000; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center; backdrop-filter: blur(15px);
+        }
+        .ad-loader-v7 { width: 45px; height: 45px; border: 6px solid #334155; border-top: 6px solid var(--secondary); border-radius: 50%; animation: spin 1.2s linear infinite; margin-bottom: 18px; }
+
+        .app-header-v7 { 
+            background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 25px 12px 33px; 
+            text-align: center; border-radius: 0 0 25px 25px; position: relative;
+        }
+        
+        .top-user-avatar-v7 { display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; }
+        .avatar-mini-v7 { width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid var(--secondary); box-shadow: 0 4px 12px rgba(0,0,0,0.5); object-fit: cover; }
+        .bal-badge-v7 { background: linear-gradient(90deg, #6366f1, #0ea5e9); padding: 4px 12px; border-radius: 10px; display: flex; align-items: center; gap: 6px; margin-top: 6px; box-shadow: 0 4px 10px rgba(14, 165, 233, 0.35); }
+        .bal-badge-v7 h2 { margin: 0; font-size: 12px; font-weight: 900; }
+
+        .brand-container-v7 { display: inline-block; position: relative; }
+        .brand-container-v7 h1 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: 0.4px; }
+        .brand-line-v7 { width: 100%; height: 2.5px; background: var(--secondary); border-radius: 1.5px; margin-top: 3px; box-shadow: 0 0 6px var(--secondary); }
+
+        .search-container-v7 { padding: 0 18px 12px; margin-top: 14px; }
+        .search-input-v7 { width: 100%; padding: 10px 15px; border-radius: 14px; border: 2px solid var(--primary); background: #1e293b; color: white; font-size: 13px; outline: none; box-shadow: inset 0 2px 8px rgba(0,0,0,0.3); }
+
+        .video-feed-v7 { padding: 0 12px; display: flex; flex-direction: column; gap: 10px; }
+        .v-card-v7 { background: var(--card-bg); border-radius: 15px; display: flex; align-items: center; padding: 10px; border: 1px solid var(--glass); box-shadow: 0 6px 14px rgba(0,0,0,0.2); animation: fadeInUp 0.5s ease-out; }
+        .v-thumb-v7 { width: 72px; height: 46px; min-width: 72px; border-radius: 10px; overflow: hidden; border: 1.5px solid rgba(14, 165, 233, 0.15); }
+        .v-thumb-v7 img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .v-info-v7 { flex-grow: 1; padding-left: 12px; overflow: hidden; }
+        .v-title-v7 { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: #fff; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+        
+        .btn-v7-unlock { background: linear-gradient(135deg, var(--primary), #312e81); color: #fff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 900; font-size: 10px; cursor: pointer; text-transform: uppercase; }
+        .btn-v7-get { background: var(--success) !important; color: #fff !important; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 900; font-size: 10px; cursor: pointer; }
+        .btn-v7-locked { background: var(--error) !important; color: #fff !important; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 900; font-size: 10px; opacity: 0.8; cursor: not-allowed; }
+
+        .section-box-v7 { display: none; padding: 15px; text-align: center; animation: fadeInUp 0.5s ease; }
+        .active-box-v7 { display: block; }
+
+        .profile-card-v7 { background: var(--card-bg); border-radius: 22px; padding: 18px; border: 2px solid var(--primary); margin-bottom: 18px; box-shadow: var(--shadow-v7); }
+        .profile-large-img-v7 { width: 65px; height: 65px; border-radius: 50%; border: 3.5px solid var(--secondary); margin-bottom: 12px; box-shadow: 0 0 18px rgba(14, 165, 233, 0.4); object-fit: cover; }
+        
+        .profile-info-row { font-size: 13px; margin: 5px 0; color: #cbd5e1; display: flex; justify-content: center; gap: 6px; }
+        .profile-info-row strong { color: #fff; font-weight: 900; }
+
+        .bal-hero-v7 { background: linear-gradient(135deg, #1e40af, #1e1b4b); padding: 18px; border-radius: 18px; margin: 15px 0; border: 2px solid var(--secondary); box-shadow: 0 7px 15px rgba(0,0,0,0.3); }
+        .bal-hero-v7 h1 { margin: 8px 0; color: var(--success); font-size: 24px; letter-spacing: 0.7px; }
+
+        .withdraw-form-v7 { text-align: left; background: #0f172a; padding: 18px; border-radius: 18px; border: 1.5px solid #334155; margin-top: 18px; }
+        .label-v7 { display: block; font-size: 12px; color: #94a3b8; margin: 12px 0 6px; font-weight: bold; }
+        .input-v7 { width: 100%; padding: 12px; border-radius: 10px; background: #1e293b; color: white; border: 2px solid #334155; margin-bottom: 10px; box-sizing: border-box; font-size: 13px; }
+
+        .history-table-v7 { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 18px; }
+        .history-table-v7 td { padding: 10px 6px; border-bottom: 1.5px solid #1e293b; text-align: left; }
+        .status-paid-v7 { color: var(--success); font-weight: 900; }
+        .status-pending-v7 { color: var(--warning); font-weight: 900; }
+
+        .bonus-badge-v7 { background: rgba(16, 185, 129, 0.1); color: var(--success); padding: 15px; border-radius: 18px; font-weight: 900; font-size: 15px; border: 2px solid var(--success); margin: 15px 0; }
+        .ref-link-box-v7 { background: #0f172a; padding: 14px; border-radius: 12px; border: 2px dashed var(--secondary); margin: 15px 0; word-break: break-all; font-size: 11px; color: var(--secondary); line-height: 1.5; }
+
+        .nav-footer-v7 { 
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #1e293b; 
+            display: flex; justify-content: space-around; padding: 12px 0; 
+            border-radius: 22px 22px 0 0; border-top: 2.5px solid var(--primary); 
+            z-index: 10000; box-shadow: 0 -9px 25px rgba(0,0,0,0.7); 
+        }
+        .nav-item-v7 { text-align: center; color: #94a3b8; font-size: 10px; font-weight: 800; cursor: pointer; flex: 1; }
+        .nav-item-v7 i { font-size: 18px; display: block; margin-bottom: 4px; }
+        .nav-item-v7.active { color: var(--secondary); transform: translateY(-3px); }
+    </style>
+</head>
+<body>
+
+    <div id="notice-toast" class="toast-notice"><i id="toast-icon"></i> <span id="toast-text"></span></div>
+
+    <div id="ad-waiting-overlay-v7">
+        <div class="ad-loader-v7"></div>
+        <h2 style="color:var(--secondary); font-weight: 900; font-size: 15px;">বিজ্ঞাপন প্রসেস হচ্ছে...</h2>
+        <p style="color:#94a3b8; padding: 0 35px; font-size: 12px;">বিজ্ঞাপনের ভেতর ১৫ সেকেন্ড অপেক্ষা করুন। ফিরে এসে "ভিডিওটি নিন" বাটনে ক্লিক করুন।</p>
+    </div>
+
+    <div id="home" class="section-box-v7 active-box-v7" style="padding: 0;">
+        <div class="app-header-v7">
+            <div class="top-user-avatar-v7">
+                <img src="" id="user-avatar-top" class="avatar-mini-v7">
+                <div class="bal-badge-v7">
+                    <i class="fas fa-wallet" style="font-size: 9px;"></i>
+                    <h2 id="home-bal-display">৳ 0.00</h2>
+                </div>
+            </div>
+            <div class="brand-container-v7">
+                <h1>Bachelor Point Session 5</h1>
+                <div class="brand-line-v7"></div> 
+            </div>
+        </div>
+        <div class="search-container-v7">
+            <input type="text" id="videoSearch" class="search-input-v7" placeholder="ভিডিও খুঁজুন..." oninput="renderAppV7()">
+        </div>
+        <div class="video-feed-v7" id="video-list-container">ডেটা লোড হচ্ছে...</div>
+    </div>
+
+    <div id="earn" class="section-box-v7" style="padding-top: 30px;">
+        <div class="profile-card-v7">
+            <i class="fas fa-coins" style="font-size: 45px; color: gold; filter: drop-shadow(0 0 10px gold);"></i>
+            <h2 style="margin-top: 15px; font-size: 18px;">উপার্জন করুন</h2>
+            <div id="task-ui-v7" style="margin-top: 22px;">
+                <div class="v-card-v7" style="justify-content: space-between; padding: 15px;">
+                    <div style="text-align: left;">
+                        <h4 style="margin: 0; color: #fff; font-size: 13px;">টেলিগ্রাম জয়েন করুন</h4>
+                        <span style="color: var(--success); font-weight: 900; font-size: 14px;">৳২৫.০০</span>
+                    </div>
+                    <button id="tg-task-btn" class="btn-v7-unlock" onclick="handleTelegramTaskV7()">JOIN CHANNEL</button>
+                </div>
+            </div>
+            <p id="task-done-v7" style="display:none; color:var(--success); margin-top:25px; font-weight: 900; font-size: 15px;">সব টাস্ক সম্পন্ন হয়েছে! ✅</p>
+        </div>
+    </div>
+
+    <div id="refer" class="section-box-v7" style="padding-top: 30px;">
+        <div class="profile-card-v7">
+            <h2 style="font-size: 18px;">👥 Referral System</h2>
+            <div class="bonus-badge-v7">বোনাস: ৳২৫.০০ / রেফার</div>
+            <div class="ref-link-box-v7" id="user-ref-url">লোডিং...</div>
+            <button onclick="copyRefV7()" class="btn-v7-unlock" style="width:100%; padding: 15px; font-size: 13px;">লিঙ্ক কপি করুন</button>
+            <div style="margin-top: 35px; border-top: 2px solid #334155; padding-top: 22px;">
+                <p style="margin: 0; opacity: 0.7; font-size: 13px;">মোট রেফারেল</p>
+                <h1 id="user-total-refs" style="color:var(--primary); font-size: 35px; margin: 12px 0;">0</h1>
+            </div>
+        </div>
+    </div>
+
+    <div id="profile" class="section-box-v7" style="padding-top: 30px;">
+        <div class="profile-card-v7">
+            <img src="" id="user-avatar-main" class="profile-large-img-v7">
+            <h3 id="prof-name-v7" style="margin: 8px 0 12px; font-size: 16px;">User Name</h3>
+            <div class="profile-info-row"><i class="fas fa-at"></i> Username: <strong id="prof-username-v7">@user</strong></div>
+            <div class="profile-info-row"><i class="fas fa-id-card"></i> User ID: <strong id="prof-id-v7">123456789</strong></div>
+            <div class="bal-hero-v7">
+                <small style="text-transform: uppercase; font-size: 10px; opacity: 0.8; letter-spacing: 1px;">মোট উপার্জন</small>
+                <h1 id="prof-bal-display">৳ 0.00</h1>
+            </div>
+            <div class="withdraw-form-v7">
+                <h4 style="text-align: center; color: var(--secondary); margin-bottom: 18px; font-size: 14px;">উইথড্র রিকোয়েস্ট</h4>
+                <label class="label-v7">পেমেন্ট মেথড</label>
+                <select id="sel-method-v7" class="input-v7">
+                    <option value="Bkash">বিকাশ (Bkash)</option>
+                    <option value="Nagad">নগদ (Nagad)</option>
+                    <option value="Rocket">রকেট (Rocket)</option>
+                </select>
+                <label class="label-v7">টাকার পরিমাণ (৫০০+)</label>
+                <input type="number" id="inp-amt-v7" class="input-v7" placeholder="মিনিমাম ৫০০ টাকা">
+                <label class="label-v7">মোবাইল নাম্বার</label>
+                <input type="number" id="inp-phone-v7" class="input-v7" placeholder="01XXXXXXXXX">
+                <button onclick="submitWithdrawV7()" class="btn-v7-unlock" style="width:100%; padding: 15px; margin-top: 15px;">রিকোয়েস্ট সাবমিট</button>
+            </div>
+            <div style="text-align: left; margin-top: 35px;">
+                <h4 style="border-left: 4px solid var(--primary); padding-left: 10px; margin-bottom: 15px;"><i class="fas fa-history"></i> পেমেন্ট হিস্ট্রি</h4>
+                <div style="overflow-x: auto;"><table class="history-table-v7"><thead><tr><th>তারিখ</th><th>টাকা</th><th>অবস্থা</th></tr></thead><tbody id="pay-history-body"></tbody></table></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-footer-v7">
+        <div class="nav-item-v7 active" onclick="switchTabV7('home', this)"><i class="fas fa-home"></i>Home</div>
+        <div class="nav-item-v7" onclick="switchTabV7('earn', this)"><i class="fas fa-wallet"></i>Earn</div>
+        <div class="nav-item-v7" onclick="switchTabV7('refer', this)"><i class="fas fa-user-plus"></i>Refer</div>
+        <div class="nav-item-v7" onclick="switchTabV7('profile', this)"><i class="fas fa-user-circle"></i>Profile</div>
+    </div>
+
+    <script>
+        // --- ১. ফায়ারবেস এবং Storj কনফিগারেশন (আপনার দেওয়া ডাটা অনুযায়ী) ---
+        const firebaseConfigV7 = { databaseURL: "https://vairal-video-18-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(firebaseConfigV7);
+        const dbV7 = firebase.database();
+
+        // Storj S3 Credentials 
+        const storjConfig = {
+            accessKeyId: 'jx3g4zz2rmqzijr6vghpjgbdiouq',
+            secretAccessKey: 'j2p376bzrca4zbehh2pp4h32higv5j7nkvi3qvywebyyrgz2a5f7g',
+            endpoint: 'https://gateway.storjshare.io',
+            s3ForcePathStyle: true, signatureVersion: 'v4', region: 'us-east-1'
+        };
+        const s3 = new AWS.S3(storjConfig);
+
+        const tgV7 = window.Telegram.WebApp; tgV7.expand();
+        const activeUserV7 = tgV7.initDataUnsafe?.user || { id: 6856009995, first_name: "MD. Mizanur", username: "m_r_developer" };
+        const BOT_ID_URL = "vairal_video_18_bot";
+        const UPDATE_CHANNEL_URL = "https://t.me/vairal_video18_update";
+        let balCurrent = 0; let refCurrent = 0;
+
+        // --- ২. ফোল্ডার হ্যান্ডলিং: ইউজার সেভ করা (users ফোল্ডার) ---
+        dbV7.ref('users/' + activeUserV7.id).update({
+            uid: activeUserV7.id, name: activeUserV7.first_name, 
+            username: activeUserV7.username || "n/a", last_seen: new Date().toISOString()
+        });
+
+        // প্রোফাইল ডাটা সেট করা
+        document.getElementById('prof-name-v7').innerText = activeUserV7.first_name + (activeUserV7.last_name ? " " + activeUserV7.last_name : "");
+        document.getElementById('prof-username-v7').innerText = "@" + (activeUserV7.username || "n/a");
+        document.getElementById('prof-id-v7').innerText = activeUserV7.id;
+        const picUrlV7 = activeUserV7.photo_url || "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+        document.getElementById('user-avatar-top').src = picUrlV7;
+        document.getElementById('user-avatar-main').src = picUrlV7;
+        document.getElementById('user-ref-url').innerText = `https://t.me/${BOT_ID_URL}?start=${activeUserV7.id}`;
+
+        function notifyV7(msg, status) {
+            const toast = document.getElementById('notice-toast');
+            toast.className = `toast-notice ${status === 'success' ? 'toast-success' : 'toast-error'} show`;
+            document.getElementById('toast-text').innerText = msg;
+            document.getElementById('toast-icon').className = status === 'success' ? 'fas fa-check-circle' : 'fas fa-exclamation-triangle';
+            setTimeout(() => toast.classList.remove('show'), 4000);
+        }
+
+        // ব্যালেন্স ও রেফারেল আপডেট
+        dbV7.ref('users/' + activeUserV7.id + '/balance').on('value', (s) => {
+            balCurrent = s.val() || 0;
+            document.getElementById('home-bal-display').innerText = "৳ " + balCurrent.toFixed(2);
+            document.getElementById('prof-bal-display').innerText = "৳ " + balCurrent.toFixed(2);
+        });
+        dbV7.ref('users/' + activeUserV7.id + '/refs').on('value', (s) => {
+            refCurrent = s.val() || 0; document.getElementById('user-total-refs').innerText = refCurrent;
+        });
+
+        // --- ৩. ফোল্ডার হ্যান্ডলিং: ভিডিও লোড করা (videos ফোল্ডার) ---
+        let videosDBV7 = {};
+        dbV7.ref('videos').on('value', (s) => { videosDBV7 = s.val() || {}; renderAppV7(); });
+
+        function renderAppV7() {
+            const listUI = document.getElementById('video-list-container');
+            const searchVal = document.getElementById('videoSearch').value.toLowerCase().trim();
+            listUI.innerHTML = "";
+            Object.keys(videosDBV7).forEach(k => {
+                const v = videosDBV7[k];
+                if (v.name.toLowerCase().includes(searchVal)) {
+                    const dlStatus = localStorage.getItem('log_dl_v7_'+k);
+                    const readyStatus = localStorage.getItem('log_ready_v7_'+k);
+                    let btnHTML = `<button class="btn-v7-unlock" onclick="handleAdWaitV7('${k}')">UNLOCK</button>`;
+                    if (dlStatus) btnHTML = `<button class="btn-v7-locked">INBOX</button>`;
+                    else if (readyStatus) btnHTML = `<button class="btn-v7-get" onclick="getFinalV7('${k}')">ভিডিওটি নিন</button>`;
+
+                    // এখানে ভিডিওর ফটো লিঙ্ক এবং ফাইল আইডি ডাটাবেস থেকে আসছে
+                    listUI.innerHTML += `
+                        <div class="v-card-v7">
+                            <div class="v-thumb-v7">
+                                <img src="${v.photo_link}">
+                            </div>
+                            <div class="v-info-v7">
+                                <h4 class="v-title-v7">${v.name}</h4>
+                                <small style="font-size:8px; opacity:0.6;">File ID: ${v.file_id}</small>
+                                ${btnHTML}
+                            </div>
+                        </div>`;
+                }
+            });
+        }
+
+        // --- ৪. বিজ্ঞাপন এবং উইথড্র লজিক ---
+        function handleAdWaitV7(vidID) {
+            const overlay = document.getElementById('ad-waiting-overlay-v7');
+            overlay.style.display = 'flex';
+            if(window.show_10531317) window.show_10531317();
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                localStorage.setItem('log_ready_v7_'+vidID, Date.now());
+                renderAppV7();
+                notifyV7("অ্যাড সফল! 'ভিডিওটি নিন' বাটনে ক্লিক করুন।", "success");
+            }, 15000);
+        }
+
+        function getFinalV7(vidKey) {
+            localStorage.setItem('log_dl_v7_'+vidKey, Date.now());
+            localStorage.removeItem('log_ready_v7_'+vidKey);
+            window.location.href = `https://t.me/${BOT_ID_URL}?start=vid_${vidKey}`;
+        }
+
+        function switchTabV7(target, el) {
+            document.querySelectorAll('.section-box-v7').forEach(v => v.classList.remove('active-box-v7'));
+            document.getElementById(target).classList.add('active-box-v7');
+            document.querySelectorAll('.nav-item-v7').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function submitWithdrawV7() {
+            const valAmt = parseFloat(document.getElementById('inp-amt-v7').value);
+            const valPhn = document.getElementById('inp-phone-v7').value;
+            const valMet = document.getElementById('sel-method-v7').value;
+            if (balCurrent < 500) return notifyV7("ব্যালেন্স কমপক্ষে ৫০০ টাকা প্রয়োজন।", "error");
+            if (refCurrent < 20) return notifyV7("২০টি রেফার না হলে উইথড্র সম্ভব নয়।", "error");
+            dbV7.ref('users/' + activeUserV7.id + '/balance').transaction(c => (c || 0) - valAmt).then(() => {
+                dbV7.ref('withdrawals/' + activeUserV7.id).push({
+                    amount: valAmt, phone: valPhn, method: valMet, date: new Date().toLocaleString(), status: "Pending"
+                });
+                notifyV7("সফল! টাকা তাৎক্ষণিক কেটে নেওয়া হয়েছে।", "success");
+            });
+        }
+
+        function copyRefV7() {
+            const textToCopy = document.getElementById('user-ref-url').innerText;
+            const tempArea = document.createElement('textarea'); tempArea.value = textToCopy;
+            document.body.appendChild(tempArea); tempArea.select(); document.execCommand('copy');
+            document.body.removeChild(tempArea); notifyV7("রেফারেল লিঙ্ক কপি হয়েছে!", "success");
+        }
+
+        function handleTelegramTaskV7() {
+            const taskKey = 'task_forever_v7_' + activeUserV7.id;
+            const btn = document.getElementById('tg-task-btn');
+            if (localStorage.getItem(taskKey)) return;
+            window.open(UPDATE_CHANNEL_URL, '_blank');
+            setTimeout(() => {
+                dbV7.ref('users/' + activeUserV7.id + '/balance').transaction(v => (v || 0) + 25);
+                localStorage.setItem(taskKey, 'true');
+                notifyV7("অভিনন্দন! ৳২৫ যোগ করা হয়েছে।", "success");
+                document.getElementById('task-ui-v7').style.display = 'none';
+                document.getElementById('task-done-v7').style.display = 'block';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
